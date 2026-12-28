@@ -9,7 +9,7 @@ Android-only TorrentX client built with Jetpack Compose and the [Backdrop](https
 - Search options: categories (All/Movies/TV/Music/Games/Software/Anime/Books), sort (Seeds/Size/Date/Relevance), recent-search chips
 - Settings → Engine: FlareSolverr URL, per-definition timeout (3–60 s), Apply restarts the client with the new options
 - Settings → Liquid glass: glass on/off, blur radius, refraction height, refraction amount, chromatic fringe — live and persisted
-- Settings → Cardigann definitions: searchable definition list, per-definition enable/disable, settings overrides (text/password/checkbox/select + reset), per-definition extra links (multiple mirror URLs per def, add/remove; removal takes effect after restart since the client has no remove-link call), custom YAML definitions (`id:` + `type: public`, stored in `files/custom-definitions/<id>.yml`), Sync definitions
+- Settings → Cardigann definitions: searchable definition list, per-definition enable/disable, settings overrides (text/password/checkbox/select + reset), per-definition extra links (multiple mirror URLs per def, add/remove via `cardigann_add_link`/`cardigann_remove_link`, applied live and persisted), custom YAML definitions (`id:` + `type: public`, stored in `files/custom-definitions/<id>.yml`), Sync definitions
 - Tap a result card to copy its magnet
 - Everything persists across restarts via SharedPreferences; overrides, disabled ids, custom YAML and extra links are replayed into the fresh engine on start
 

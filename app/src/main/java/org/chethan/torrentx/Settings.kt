@@ -426,8 +426,9 @@ fun SettingsSheet(
                 }
                 for (u in links) {
                     GlassChip("✕ $u", backdrop, glass) {
+                        runCatching { engine.removeLink(d.id, u) }
                         store.removeLink(d.id, u)
-                        msg = "Removed link for ${d.id} (takes effect after restart)"
+                        msg = "Removed link for ${d.id}"
                     }
                     Spacer(Modifier.height(4.dp))
                 }
