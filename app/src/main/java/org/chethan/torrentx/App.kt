@@ -51,8 +51,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.chethan.cardigann.CardigannEvent
 import org.chethan.cardigann.searchStreamFlow
 import kotlin.math.PI
@@ -145,6 +147,7 @@ fun TorrentXApp() {
     var busy by remember { mutableStateOf(false) }
     var failedDefs by remember { mutableIntStateOf(0) }
     var searchJob by remember { mutableStateOf<Job?>(null) }
+    var jackettJob by remember { mutableStateOf<Job?>(null) }
     var showSettings by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf(store.category) }
     var sortMode by remember { mutableStateOf(store.sortMode) }
@@ -164,6 +167,25 @@ fun TorrentXApp() {
         store.lastQuery = q
         val cat = category
         val sort = sortMode
+        // Local Jackett server (Torznab all-indexers), merged when configured.
+        jackettJob?.cancel()
+        val jUrl = store.jackettUrl
+        val jKey = store.jackettKey
+        if (jUrl.isNotBlank() && jKey.isNotBlank()) {
+            jackettJob = scope.launch {
+                try {
+                    val jr = withContext(Dispatchers.IO) { fetchJackett(jUrl, jKey, q, cat) }
+                    if (jr.isNotEmpty()) {
+                        rows = sortRows((rows + jr).distinctBy { it.key }, sort)
+                        status = "${rows.size} results · $failedDefs failed · Jackett ${jr.size}"
+                    } else if (!busy) {
+                        status = "${rows.size} results · Jackett 0"
+                    }
+                } catch (e: Exception) {
+                    status = "${rows.size} results · Jackett: ${e.message ?: "error"}"
+                }
+            }
+        }
         searchJob = scope.launch {
             try {
                 engine.searchStreamFlow(query = q, cat = cat).collect { ev ->
@@ -338,6 +360,7 @@ fun TorrentXApp() {
                     engineEpoch = engineEpoch,
                     onEngineRestart = {
                         searchJob?.cancel()
+                        jackettJob?.cancel()
                         rows = emptyList()
                         busy = false
                         failedDefs = 0

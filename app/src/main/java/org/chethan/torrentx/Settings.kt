@@ -103,6 +103,8 @@ fun SettingsSheet(
     // Engine options (take effect on Apply / engine restart)
     var flare by remember { mutableStateOf(store.flaresolverr) }
     var timeout by remember { mutableStateOf(store.timeoutSecs.toString()) }
+    var jackettUrl by remember { mutableStateOf(store.jackettUrl) }
+    var jackettKey by remember { mutableStateOf(store.jackettKey) }
     var msg by remember { mutableStateOf("") }
     var syncing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -171,6 +173,33 @@ fun SettingsSheet(
                 }
                 Spacer(Modifier.width(10.dp))
                 Label("${defs.size} definitions on disk", Sub, 11)
+            }
+
+            // ── Jackett ────────────────────────────────────────────────────
+            Section("Jackett (local server)")
+            FieldLabel("Jackett URL (LAN address of your PC, e.g. http://192.168.1.10:9117)")
+            GlassField(jackettUrl, { jackettUrl = it }, backdrop, glass, "http://192.168.1.10:9117")
+            Spacer(Modifier.height(8.dp))
+            FieldLabel("Jackett API key")
+            GlassField(jackettKey, { jackettKey = it }, backdrop, glass, "32-character API key")
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                GlassChip("Save Jackett", backdrop, glass, accent = true) {
+                    store.jackettUrl = jackettUrl.trim()
+                    store.jackettKey = jackettKey.trim()
+                    msg = if (store.jackettUrl.isNotBlank() && store.jackettKey.isNotBlank()) {
+                        "Jackett saved — results are merged into search"
+                    } else {
+                        "Jackett cleared"
+                    }
+                }
+                Spacer(Modifier.width(10.dp))
+                Label(
+                    if (store.jackettUrl.isBlank()) "Off" else "On · ${store.jackettUrl}",
+                    Sub,
+                    11,
+                    maxLines = 1,
+                )
             }
 
             // ── Search ─────────────────────────────────────────────────────

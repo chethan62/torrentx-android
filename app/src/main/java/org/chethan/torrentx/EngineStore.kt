@@ -87,6 +87,14 @@ class EngineStore(context: Context) {
         saveLinks(m)
     }
 
+    var jackettUrl: String
+        get() = prefs.getString("jackett_url", "") ?: ""
+        set(v) = prefs.edit().putString("jackett_url", v).apply()
+
+    var jackettKey: String
+        get() = prefs.getString("jackett_key", "") ?: ""
+        set(v) = prefs.edit().putString("jackett_key", v).apply()
+
     var category: String
         get() = prefs.getString("category", "All") ?: "All"
         set(v) = prefs.edit().putString("category", v).apply()
