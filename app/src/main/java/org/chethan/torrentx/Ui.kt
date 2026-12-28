@@ -3,6 +3,7 @@ package org.chethan.torrentx
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -106,7 +107,9 @@ internal fun GlassChip(
         color = if (selected) Ink else Ink.copy(alpha = 0.92f),
         size = 13,
         weight = if (selected || accent) FontWeight.SemiBold else FontWeight.Medium,
+        maxLines = 1,
         modifier = modifier
+            .widthIn(max = 340.dp)
             .glass(backdrop, 16.dp, tint, glass)
             .clickable { onClick() }
             .padding(horizontal = 13.dp, vertical = 8.dp),

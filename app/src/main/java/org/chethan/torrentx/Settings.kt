@@ -29,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -108,6 +110,7 @@ fun SettingsSheet(
     var msg by remember { mutableStateOf("") }
     var syncing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val clipboard = LocalClipboardManager.current
 
     // Definitions catalogue + editor
     var reload by remember { mutableIntStateOf(0) }
@@ -177,7 +180,7 @@ fun SettingsSheet(
 
             // ── Jackett ────────────────────────────────────────────────────
             Section("Jackett (local server)")
-            FieldLabel("Jackett URL (LAN address of your PC, e.g. http://192.168.1.10:9117)")
+            FieldLabel("Jackett root URL (http://<pc>:9117) or a full Torznab endpoint (Prowlarr /1/api?apikey=…)")
             GlassField(jackettUrl, { jackettUrl = it }, backdrop, glass, "http://192.168.1.10:9117")
             Spacer(Modifier.height(8.dp))
             FieldLabel("Jackett API key")
@@ -321,7 +324,7 @@ fun SettingsSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Label(
-                            d.id + if (disabled) "  (disabled)" else "",
+                            d.id + if (disabled) " (disabled)" else "",
                             if (d.id == selectedId) Accent else Ink,
                             13,
                             FontWeight.Medium,
@@ -532,6 +535,39 @@ fun SettingsSheet(
                         customIds = store.customIds()
                         reload++
                         msg = "Deleted custom definition $id"
+                    }
+                }
+            }
+
+            // ── Backup / migration ────────────────────────────────────────
+            Section("Backup & migration")
+            Label(
+                "Schema-versioned JSON of every setting (unknown future fields are ignored on import; engine state is rebuilt after restore).",
+                Sub,
+                11,
+                maxLines = 3,
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GlassChip("Export (copy JSON)", backdrop, glass, accent = true) {
+                    clipboard.setText(AnnotatedString(store.exportJson()))
+                    msg = "Settings JSON copied — schema ${store.schema}"
+                }
+                GlassChip("Import (paste JSON)", backdrop, glass) {
+                    val txt = clipboard.getText()?.text ?: ""
+                    val err = if (txt.isBlank()) "Clipboard is empty" else store.importJson(txt)
+                    if (err != null) {
+                        msg = err
+                    } else {
+                        flare = store.flaresolverr
+                        timeout = store.timeoutSecs.toString()
+                        jackettUrl = store.jackettUrl
+                        jackettKey = store.jackettKey
+                        reload++
+                        customIds = store.customIds()
+                        disabledIds = store.disabled()
+                        msg = "Settings restored — engine restarted"
+                        onEngineRestart()
                     }
                 }
             }

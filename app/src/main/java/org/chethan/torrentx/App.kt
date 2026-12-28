@@ -1,5 +1,7 @@
 package org.chethan.torrentx
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -144,6 +146,7 @@ fun TorrentXApp() {
     var query by remember { mutableStateOf(store.lastQuery) }
     var rows by remember { mutableStateOf(listOf<Row>()) }
     var status by remember { mutableStateOf("Ready — type a query and press Search") }
+    var jackettNote by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var failedDefs by remember { mutableIntStateOf(0) }
     var searchJob by remember { mutableStateOf<Job?>(null) }
@@ -152,6 +155,21 @@ fun TorrentXApp() {
     var category by remember { mutableStateOf(store.category) }
     var sortMode by remember { mutableStateOf(store.sortMode) }
     var history by remember { mutableStateOf(store.history) }
+    var favorites by remember { mutableStateOf(store.favorites()) }
+    var favOnly by remember { mutableStateOf(false) }
+
+    fun playMagnet(magnet: String) {
+        if (magnet.isBlank()) return
+        try {
+            // Hand the magnet to an installed torrent client / streaming player.
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(magnet)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        } catch (_: Exception) {
+            clipboard.setText(AnnotatedString(magnet))
+            status = "No app can open magnets — magnet copied"
+        }
+    }
 
     fun runSearch(qOverride: String? = null) {
         val q = (qOverride ?: query).trim()
@@ -162,6 +180,7 @@ fun TorrentXApp() {
         failedDefs = 0
         busy = true
         status = "Searching…"
+        jackettNote = ""
         history = (listOf(q) + history).distinct().take(10)
         store.history = history
         store.lastQuery = q
@@ -175,14 +194,10 @@ fun TorrentXApp() {
             jackettJob = scope.launch {
                 try {
                     val jr = withContext(Dispatchers.IO) { fetchJackett(jUrl, jKey, q, cat) }
-                    if (jr.isNotEmpty()) {
-                        rows = sortRows((rows + jr).distinctBy { it.key }, sort)
-                        status = "${rows.size} results · $failedDefs failed · Jackett ${jr.size}"
-                    } else if (!busy) {
-                        status = "${rows.size} results · Jackett 0"
-                    }
+                    if (jr.isNotEmpty()) rows = sortRows((rows + jr).distinctBy { it.key }, sort)
+                    jackettNote = "Jackett ${jr.size}"
                 } catch (e: Exception) {
-                    status = "${rows.size} results · Jackett: ${e.message ?: "error"}"
+                    jackettNote = "Jackett: ${e.message ?: "error"}"
                 }
             }
         }
@@ -260,8 +275,13 @@ fun TorrentXApp() {
                     )
                 }
                 Spacer(Modifier.width(10.dp))
-                GlassChip(if (busy) "…" else "Search", backdrop, glass, accent = true) {
-                    if (!busy) runSearch()
+                Box(
+                    Modifier
+                        .glass(backdrop, 22.dp, Accent.copy(alpha = 0.30f), glass)
+                        .clickable(enabled = !busy) { if (!busy) runSearch() }
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                ) {
+                    Label(if (busy) "…" else "Search", Ink, 15, FontWeight.SemiBold)
                 }
             }
 
@@ -279,6 +299,7 @@ fun TorrentXApp() {
                         store.category = c
                     }
                 }
+                GlassChip("★ Favs", backdrop, glass, selected = favOnly) { favOnly = !favOnly }
             }
 
             // Recent searches
@@ -298,7 +319,8 @@ fun TorrentXApp() {
 
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Label(status, Sub, 12, modifier = Modifier.weight(1f))
+                val shown = if (jackettNote.isEmpty()) status else "$status · $jackettNote"
+                Label(shown, Sub, 12, maxLines = 1, modifier = Modifier.weight(1f))
                 if (rows.isNotEmpty()) {
                     val nextSort = SORTS[(SORTS.indexOf(sortMode) + 1) % SORTS.size]
                     GlassChip("Sort: $sortMode", backdrop, glass) {
@@ -310,13 +332,14 @@ fun TorrentXApp() {
             }
             Spacer(Modifier.height(8.dp))
 
+            val shownRows = if (favOnly) rows.filter { it.key in favorites } else rows
             LazyColumn(
                 state = listState,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = 12.dp),
             ) {
-                itemsIndexed(rows) { _, row ->
+                itemsIndexed(shownRows) { _, row ->
                     Column(
                         Modifier
                             .fillMaxWidth()
@@ -329,15 +352,46 @@ fun TorrentXApp() {
                             }
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                     ) {
-                        Label(row.title, Ink, 15, FontWeight.Medium, maxLines = 2)
+                        Row(verticalAlignment = Alignment.Top) {
+                            // zero-width break opportunities after dots so dotted release
+                            // names wrap between tokens instead of splitting 2160p mid-word
+                            Label(
+                                row.title.replace(".", ".\u200B"),
+                                Ink,
+                                15,
+                                FontWeight.Medium,
+                                maxLines = 2,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Label(
+                                "▶",
+                                Accent,
+                                16,
+                                modifier = Modifier
+                                    .clickable { playMagnet(row.magnet) }
+                                    .padding(start = 8.dp),
+                            )
+                            val isFav = row.key in favorites
+                            Label(
+                                if (isFav) "★" else "☆",
+                                if (isFav) Accent else Sub,
+                                18,
+                                modifier = Modifier
+                                    .clickable {
+                                        val next = !isFav
+                                        store.setFavorite(row.key, next)
+                                        favorites = store.favorites()
+                                    }
+                                    .padding(start = 10.dp),
+                            )
+                        }
                         Spacer(Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Label(row.tracker, Accent, 12, maxLines = 1)
-                            Label(" · ${row.size}", Sub, 12)
-                            if (row.date.isNotEmpty()) Label(" · ${row.date.take(10)}", Sub, 12)
-                            Spacer(Modifier.weight(1f))
-                            if (row.seeds >= 0) Label("▲ ${row.seeds}", Teal, 12, FontWeight.Medium)
-                            if (row.leech >= 0) Label(" ▼ ${row.leech}", Sub, 12)
+                            Label(row.tracker, Accent, 12, FontWeight.Medium, maxLines = 1, modifier = Modifier.weight(1f))
+                            Label(row.size, Sub, 12, maxLines = 1)
+                            if (row.date.isNotEmpty()) Label(" · ${row.date}", Sub, 12, maxLines = 1)
+                            if (row.seeds >= 0) Label("  ▲ ${row.seeds}", Teal, 12, FontWeight.Medium, maxLines = 1)
+                            if (row.leech >= 0) Label("  ▼ ${row.leech}", Sub, 12, maxLines = 1)
                         }
                     }
                 }
@@ -365,6 +419,20 @@ fun TorrentXApp() {
                         busy = false
                         failedDefs = 0
                         status = "Engine options applied"
+                        // import/restore can change any persisted option; resync UI state
+                        query = store.lastQuery
+                        category = store.category
+                        sortMode = store.sortMode
+                        history = store.history
+                        favorites = store.favorites()
+                        jackettNote = ""
+                        glass = GlassCfg(
+                            enabled = store.glassEnabled,
+                            blur = store.glassBlur,
+                            lensHeight = store.glassLensH,
+                            lensAmount = store.glassLensA,
+                            chroma = store.glassChroma,
+                        )
                         engineEpoch++
                     },
                     onCategory = {

@@ -1,6 +1,7 @@
 package org.chethan.torrentx
 
 import org.json.JSONArray
+import java.text.SimpleDateFormat
 import java.util.Locale
 
 data class Row(
@@ -46,6 +47,29 @@ fun humanSize(bytes: Long?): String {
     return if (i == 0) "$bytes B" else String.format(Locale.US, "%.1f %s", v, units[i])
 }
 
+private val DATE_FORMATS = listOf(
+    "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm", "yyyy-MM-dd",
+    "EEE, dd MMM yyyy HH:mm:ss Z", "EEE, dd MMM yyyy HH:mm:ss z", "EEE, dd MMM yyyy HH:mm:ss",
+    "EEE, dd MMM yyyy HH:mm", "dd MMM yyyy HH:mm:ss", "dd-MM-yyyy HH:mm:ss",
+    "yyyy/MM/dd HH:mm:ss", "yyyy/MM/dd",
+    "yyyy-MM-dd'T'HH:mm:ssXXX", "yyyy-MM-dd'T'HH:mm:ss.SSSXXX", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd'T'HH:mm",
+)
+
+/** Normalise the various tracker date formats (RFC 822, ISO, ...) to yyyy-MM-dd. */
+fun normalizeDate(raw: String): String {
+    val s = raw.trim()
+    if (s.isEmpty()) return ""
+    for (p in DATE_FORMATS) {
+        try {
+            val d = SimpleDateFormat(p, Locale.US).parse(s)
+            if (d != null) return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(d)
+        } catch (_: Exception) {
+        }
+    }
+    // last resort: a leading yyyy-MM-dd is already fine, otherwise keep a short token
+    return Regex("^\\d{4}-\\d{2}-\\d{2}").find(s)?.value ?: s.take(10)
+}
+
 fun parseRows(json: String): List<Row> {
     val out = ArrayList<Row>()
     try {
@@ -63,7 +87,7 @@ fun parseRows(json: String): List<Row> {
                 size = humanSize(sizeBytes),
                 seeds = if (o.isNull("seeders")) -1 else o.optInt("seeders"),
                 leech = if (o.isNull("peers")) -1 else o.optInt("peers"),
-                date = o.optString("publish_date").take(16),
+                date = normalizeDate(o.optString("publish_date")),
                 magnet = o.optString("magnet_uri"),
             )
         }

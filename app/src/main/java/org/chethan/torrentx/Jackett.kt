@@ -26,11 +26,21 @@ private val JACKETT_CATS = mapOf(
  */
 fun fetchJackett(baseUrl: String, key: String, query: String, cat: String): List<Row> {
     val base = baseUrl.trim().trimEnd('/')
-    if (base.isEmpty() || key.isBlank()) return emptyList()
+    if (base.isEmpty()) return emptyList()
+    val isFullEndpoint = base.contains("/torznab", true) ||
+        base.endsWith("/api", true) || base.contains("/api?", true)
+    if (!isFullEndpoint && key.isBlank()) return emptyList()
     val q = URLEncoder.encode(query, "UTF-8")
     val catParam = JACKETT_CATS[cat]?.let { "&cat=$it" } ?: ""
-    val url = "$base/api/v2.0/indexers/all/results/torznab/api" +
-        "?apikey=${URLEncoder.encode(key.trim(), "UTF-8")}&t=search&q=$q$catParam"
+    // Future-proof: a Jackett root gets the built-in all-indexers path; a full
+    // Torznab URL (Prowlarr `/{id}/api`, direct torznab endpoint) is used as-is.
+    val url = if (isFullEndpoint) {
+        val sep = if (base.contains('?')) "&" else "?"
+        val keyPart = if (base.contains("apikey=", true)) "" else "apikey=${URLEncoder.encode(key.trim(), "UTF-8")}&"
+        "$base$sep${keyPart}t=search&q=$q$catParam"
+    } else {
+        "$base/api/v2.0/indexers/all/results/torznab/api?apikey=${URLEncoder.encode(key.trim(), "UTF-8")}&t=search&q=$q$catParam"
+    }
     val conn = (URL(url).openConnection() as HttpURLConnection).apply {
         connectTimeout = 5000
         readTimeout = 25000
@@ -50,7 +60,7 @@ private fun rfc822ToDate(raw: String): String {
     if (raw.isBlank()) return ""
     return try {
         val f = SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss Z", Locale.US)
-        f.parse(raw)?.let { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(it) } ?: raw.take(16)
+        f.parse(raw)?.let { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(it) } ?: raw.take(10)
     } catch (_: Exception) {
         raw.take(16)
     }

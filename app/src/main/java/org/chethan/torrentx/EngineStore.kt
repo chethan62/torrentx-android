@@ -228,6 +228,106 @@ class EngineStore(context: Context) {
         }
     }
 
+    /** Preference schema version; future migrations branch on this instead of guessing. */
+    val schema: Int get() = prefs.getInt("schema", 1)
+
+    // Favourites (row keys: magnet URI, or title+tracker when no magnet)
+    fun favorites(): MutableSet<String> =
+        (prefs.getStringSet("favorites", emptySet()) ?: emptySet()).toMutableSet()
+
+    fun setFavorite(key: String, on: Boolean) {
+        val s = favorites()
+        if (on) s.add(key) else s.remove(key)
+        prefs.edit().putStringSet("favorites", s).apply()
+    }
+
+    /** Snapshot every user setting (not raw engine state) as schema-versioned JSON. */
+    fun exportJson(): String {
+        val o = JSONObject()
+        o.put("schema", 2)
+        o.put("flaresolverr", flaresolverr)
+        o.put("timeout", timeoutSecs)
+        o.put("jackett_url", jackettUrl)
+        o.put("jackett_key", jackettKey)
+        o.put("category", category)
+        o.put("sort", sortMode)
+        o.put("last_query", lastQuery)
+        o.put("glass_enabled", glassEnabled)
+        o.put("glass_blur", glassBlur.toDouble())
+        o.put("glass_lens_h", glassLensH.toDouble())
+        o.put("glass_lens_a", glassLensA.toDouble())
+        o.put("glass_chroma", glassChroma)
+        o.put("history", JSONArray(history))
+        o.put("disabled", JSONArray(disabled().toList()))
+        o.put("favorites", JSONArray(favorites().toList()))
+        val lo = JSONObject()
+        for ((id, urls) in allLinks()) lo.put(id, JSONArray(urls))
+        o.put("links", lo)
+        val oo = JSONObject()
+        for ((id, inner) in overridesStore()) {
+            val io = JSONObject()
+            for ((k, v) in inner) io.put(k, v)
+            oo.put(id, io)
+        }
+        o.put("overrides", oo)
+        return o.toString()
+    }
+
+    /** Restore a backup produced by [exportJson]; unknown keys are ignored. Returns error text or null. */
+    fun importJson(raw: String): String? {
+        val o = try {
+            JSONObject(raw)
+        } catch (_: Exception) {
+            return "Invalid JSON"
+        }
+        if (o.optInt("schema", 0) < 2) return "Unsupported backup schema (need 2+)"
+        val ed = prefs.edit()
+        if (o.has("flaresolverr")) ed.putString("flaresolverr", o.optString("flaresolverr"))
+        if (o.has("timeout")) ed.putInt("timeout", o.optInt("timeout", 15).coerceIn(3, 60))
+        if (o.has("jackett_url")) ed.putString("jackett_url", o.optString("jackett_url"))
+        if (o.has("jackett_key")) ed.putString("jackett_key", o.optString("jackett_key"))
+        if (o.has("category")) ed.putString("category", o.optString("category", "All"))
+        if (o.has("sort")) ed.putString("sort", o.optString("sort", "Seeds"))
+        if (o.has("last_query")) ed.putString("last_query", o.optString("last_query", "ubuntu"))
+        if (o.has("glass_enabled")) ed.putBoolean("glass_enabled", o.optBoolean("glass_enabled", true))
+        if (o.has("glass_blur")) ed.putFloat("glass_blur", o.optDouble("glass_blur", 16.0).toFloat())
+        if (o.has("glass_lens_h")) ed.putFloat("glass_lens_h", o.optDouble("glass_lens_h", 12.0).toFloat())
+        if (o.has("glass_lens_a")) ed.putFloat("glass_lens_a", o.optDouble("glass_lens_a", 26.0).toFloat())
+        if (o.has("glass_chroma")) ed.putBoolean("glass_chroma", o.optBoolean("glass_chroma", true))
+        o.optJSONArray("history")?.let { a ->
+            val l = ArrayList<String>()
+            for (i in 0 until a.length()) l.add(a.optString(i))
+            ed.putString("history", l.filter { it.isNotBlank() }.take(10).joinToString("\u001e"))
+        }
+        o.optJSONArray("disabled")?.let { a ->
+            val st = HashSet<String>()
+            for (i in 0 until a.length()) a.optString(i).takeIf { it.isNotBlank() }?.let { st.add(it) }
+            ed.putStringSet("disabled", st)
+            disabledCache = st
+        }
+        o.optJSONArray("favorites")?.let { a ->
+            val st = HashSet<String>()
+            for (i in 0 until a.length()) a.optString(i).takeIf { it.isNotBlank() }?.let { st.add(it) }
+            ed.putStringSet("favorites", st)
+        }
+        o.optJSONObject("links")?.let { lo ->
+            val m = HashMap<String, MutableList<String>>()
+            val it = lo.keys()
+            while (it.hasNext()) {
+                val id = it.next()
+                val arr = lo.optJSONArray(id) ?: continue
+                val l = ArrayList<String>()
+                for (i in 0 until arr.length()) arr.optString(i).takeIf { it.isNotBlank() }?.let { l.add(it) }
+                if (l.isNotEmpty()) m[id] = l
+            }
+            saveLinks(m)
+        }
+        o.optJSONObject("overrides")?.let { ed.putString("overrides", it.toString()) }
+        ed.putInt("schema", 2)
+        ed.apply()
+        return null
+    }
+
     /** Build a fresh client and replay every persisted customisation into it. */
     fun buildEngine(): Cardigann {
         materializeCustom()
