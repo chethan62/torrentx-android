@@ -17,5 +17,18 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Alternate launcher entry with the monochrome icon (for ROMs without themed icons). -->
+        <activity-alias
+            android:name=".MonoLauncher"
+            android:targetActivity=".MainActivity"
+            android:label="TorrentX Mono"
+            android:icon="@mipmap/ic_launcher_mono"
+            android:roundIcon="@mipmap/ic_launcher_mono"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
     </application>
 </manifest>
