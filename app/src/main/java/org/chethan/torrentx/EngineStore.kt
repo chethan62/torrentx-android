@@ -3,6 +3,7 @@ package org.chethan.torrentx
 import android.content.Context
 import android.content.SharedPreferences
 import org.chethan.cardigann.Cardigann
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
@@ -25,9 +26,66 @@ class EngineStore(context: Context) {
         get() = prefs.getInt("timeout", 15)
         set(v) = prefs.edit().putInt("timeout", v).apply()
 
-    var extraLink: String
-        get() = prefs.getString("extra_link", "") ?: ""
-        set(v) = prefs.edit().putString("extra_link", v).apply()
+    // Per-definition extra links: defId -> mirror URLs tried before the def's own links
+    fun allLinks(): MutableMap<String, MutableList<String>> {
+        val out = HashMap<String, MutableList<String>>()
+        try {
+            val raw = prefs.getString("links", "") ?: ""
+            if (raw.isNotBlank()) {
+                val o = JSONObject(raw)
+                val it = o.keys()
+                while (it.hasNext()) {
+                    val id = it.next()
+                    val arr = o.optJSONArray(id) ?: continue
+                    val l = ArrayList<String>()
+                    for (i in 0 until arr.length()) {
+                        arr.optString(i).takeIf { it.isNotBlank() }?.let { l.add(it) }
+                    }
+                    if (l.isNotEmpty()) out[id] = l
+                }
+            }
+        } catch (_: Exception) {
+        }
+        // one-time migration of the old single "defId=url" value
+        val legacy = (prefs.getString("extra_link", "") ?: "").trim()
+        if (legacy.isNotEmpty()) {
+            val idx = legacy.indexOf('=')
+            if (idx > 0 && idx < legacy.length - 1) {
+                val id = legacy.substring(0, idx).trim()
+                val url = legacy.substring(idx + 1).trim()
+                val l = out.getOrPut(id) { ArrayList() }
+                if (url !in l) l.add(url)
+            }
+            prefs.edit().remove("extra_link").apply()
+        }
+        return out
+    }
+
+    private fun saveLinks(map: Map<String, List<String>>) {
+        val o = JSONObject()
+        for ((id, urls) in map) if (urls.isNotEmpty()) {
+            val arr = JSONArray()
+            for (u in urls) arr.put(u)
+            o.put(id, arr)
+        }
+        prefs.edit().putString("links", o.toString()).apply()
+    }
+
+    fun linksFor(defId: String): List<String> = allLinks()[defId] ?: emptyList()
+
+    fun addLink(defId: String, url: String) {
+        val m = allLinks()
+        val l = m.getOrPut(defId) { ArrayList() }
+        if (url !in l) l.add(url)
+        saveLinks(m)
+    }
+
+    fun removeLink(defId: String, url: String) {
+        val m = allLinks()
+        m[defId]?.remove(url)
+        if (m[defId].isNullOrEmpty()) m.remove(defId)
+        saveLinks(m)
+    }
 
     var category: String
         get() = prefs.getString("category", "All") ?: "All"
@@ -184,12 +242,10 @@ class EngineStore(context: Context) {
                 }
             }
         }
-        val link = extraLink.trim()
-        if (link.isNotEmpty()) {
-            val idx = link.indexOf('=')
-            if (idx > 0 && idx < link.length - 1) {
+        for ((id, urls) in allLinks()) {
+            for (u in urls) {
                 try {
-                    e.addLink(link.substring(0, idx).trim(), link.substring(idx + 1).trim())
+                    e.addLink(id, u)
                 } catch (_: Exception) {
                 }
             }

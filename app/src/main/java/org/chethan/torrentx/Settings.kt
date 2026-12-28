@@ -103,7 +103,6 @@ fun SettingsSheet(
     // Engine options (take effect on Apply / engine restart)
     var flare by remember { mutableStateOf(store.flaresolverr) }
     var timeout by remember { mutableStateOf(store.timeoutSecs.toString()) }
-    var extraLink by remember { mutableStateOf(store.extraLink) }
     var msg by remember { mutableStateOf("") }
     var syncing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -417,6 +416,39 @@ fun SettingsSheet(
                         store.clearOverrides(d.id)
                         msg = "Overrides reset for ${d.id}"
                     }
+                    Spacer(Modifier.height(8.dp))
+                }
+                // Per-definition extra links (tried before the def's own links)
+                val links = store.linksFor(d.id)
+                FieldLabel("Extra links for ${d.id}")
+                if (links.isEmpty()) {
+                    Label("None", Sub, 11)
+                }
+                for (u in links) {
+                    GlassChip("✕ $u", backdrop, glass) {
+                        store.removeLink(d.id, u)
+                        msg = "Removed link for ${d.id} (takes effect after restart)"
+                    }
+                    Spacer(Modifier.height(4.dp))
+                }
+                Spacer(Modifier.height(4.dp))
+                var linkInput by remember(d.id) { mutableStateOf("") }
+                GlassField(linkInput, { linkInput = it }, backdrop, glass, "http://mirror.example/torznab")
+                Spacer(Modifier.height(6.dp))
+                GlassChip("Add link for ${d.id}", backdrop, glass, accent = true) {
+                    val u = linkInput.trim()
+                    if (u.isEmpty()) {
+                        msg = "Enter a URL"
+                    } else {
+                        try {
+                            engine.addLink(d.id, u)
+                            store.addLink(d.id, u)
+                            linkInput = ""
+                            msg = "Extra link added for ${d.id}"
+                        } catch (e: Exception) {
+                            msg = "Extra link failed: ${e.message ?: "error"}"
+                        }
+                    }
                 }
             }
 
@@ -470,32 +502,6 @@ fun SettingsSheet(
                         customIds = store.customIds()
                         reload++
                         msg = "Deleted custom definition $id"
-                    }
-                }
-            }
-
-            // ── Extra link ─────────────────────────────────────────────────
-            Section("Extra link")
-            FieldLabel("defId=url (tried before the definition's own links)")
-            GlassField(extraLink, { extraLink = it }, backdrop, glass, "magnetissimo=http://127.0.0.1:3333/torznab")
-            Spacer(Modifier.height(8.dp))
-            GlassChip("Add link", backdrop, glass, accent = true) {
-                val raw = extraLink.trim()
-                if (raw.isEmpty()) {
-                    store.extraLink = ""
-                    msg = "Extra link cleared (current session keeps it until restart)"
-                } else {
-                    val idx = raw.indexOf('=')
-                    if (idx <= 0 || idx >= raw.length - 1) {
-                        msg = "Use defId=https://…"
-                    } else {
-                        try {
-                            engine.addLink(raw.substring(0, idx).trim(), raw.substring(idx + 1).trim())
-                            store.extraLink = raw
-                            msg = "Extra link added"
-                        } catch (e: Exception) {
-                            msg = "Extra link failed: ${e.message ?: "error"}"
-                        }
                     }
                 }
             }
