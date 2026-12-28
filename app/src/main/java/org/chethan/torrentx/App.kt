@@ -160,10 +160,24 @@ fun TorrentXApp() {
 
     fun playMagnet(magnet: String) {
         if (magnet.isBlank()) return
+        val uri = Uri.parse(magnet)
+        // Prefer the configured player package (mpvRx by default) and skip the chooser.
+        val pkg = store.playerPackage.trim()
+        if (pkg.isNotEmpty()) {
+            try {
+                context.startActivity(
+                    Intent(Intent.ACTION_VIEW, uri)
+                        .setPackage(pkg)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+                return
+            } catch (_: Exception) {
+                // player missing or doesn't handle magnets → fall through to the chooser
+            }
+        }
         try {
-            // Hand the magnet to an installed torrent client / streaming player.
             context.startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse(magnet)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
         } catch (_: Exception) {
             clipboard.setText(AnnotatedString(magnet))

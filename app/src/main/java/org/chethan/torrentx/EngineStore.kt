@@ -87,6 +87,11 @@ class EngineStore(context: Context) {
         saveLinks(m)
     }
 
+    /** Package that receives ▶ directly; blank = system chooser. */
+    var playerPackage: String
+        get() = prefs.getString("player_package", "app.gyrolet.mpvrx") ?: "app.gyrolet.mpvrx"
+        set(v) = prefs.edit().putString("player_package", v).apply()
+
     var jackettUrl: String
         get() = prefs.getString("jackett_url", "") ?: ""
         set(v) = prefs.edit().putString("jackett_url", v).apply()

@@ -105,6 +105,7 @@ fun SettingsSheet(
     // Engine options (take effect on Apply / engine restart)
     var flare by remember { mutableStateOf(store.flaresolverr) }
     var timeout by remember { mutableStateOf(store.timeoutSecs.toString()) }
+    var playerPkg by remember { mutableStateOf(store.playerPackage) }
     var jackettUrl by remember { mutableStateOf(store.jackettUrl) }
     var jackettKey by remember { mutableStateOf(store.jackettKey) }
     var msg by remember { mutableStateOf("") }
@@ -177,6 +178,21 @@ fun SettingsSheet(
                 Spacer(Modifier.width(10.dp))
                 Label("${defs.size} definitions on disk", Sub, 11)
             }
+
+            // ── Playback ───────────────────────────────────────────────────
+            Section("Playback")
+            FieldLabel("Direct-play app package (blank = system chooser)")
+            GlassField(
+                playerPkg,
+                {
+                    playerPkg = it.trim()
+                    store.playerPackage = it.trim()
+                    msg = if (it.trim().isEmpty()) "Chooser enabled" else "Direct play → ${it.trim()}"
+                },
+                backdrop,
+                glass,
+                "app.gyrolet.mpvrx",
+            )
 
             // ── Jackett ────────────────────────────────────────────────────
             Section("Jackett (local server)")
