@@ -84,6 +84,7 @@ private val Ink = Color(0xFFE9EEFA)
 private val Sub = Color(0xFF9AA7C4)
 private val GlassTint = Color(0x33101830)
 private val CardTint = Color(0x2E101830)
+private const val KEY_EXTRA_LINK = "extra_link"
 
 private data class Row(
     val title: String,
@@ -194,6 +195,18 @@ private fun AmbientBackground(modifier: Modifier) {
     }
 }
 
+/** Apply a saved `defId=url` extra link to the engine; returns an error message or null. */
+private fun applyExtraLink(engine: Cardigann, raw: String): String? {
+    val idx = raw.indexOf('=')
+    if (idx <= 0 || idx >= raw.length - 1) return "Use defId=https://…"
+    return try {
+        engine.addLink(raw.substring(0, idx).trim(), raw.substring(idx + 1).trim())
+        null
+    } catch (e: Exception) {
+        "Extra link failed: ${e.message ?: "error"}"
+    }
+}
+
 @Composable
 private fun Label(
     text: String,
@@ -219,7 +232,13 @@ fun TorrentXApp() {
     val listState = rememberLazyListState()
 
     val defsDir = remember { File(context.filesDir, "cardigann/definitions").absolutePath }
-    val engine = remember { Cardigann(defsDir = defsDir) }
+    val prefs = remember { context.getSharedPreferences("torrentx", android.content.Context.MODE_PRIVATE) }
+    val engine = remember {
+        Cardigann(defsDir = defsDir).also { e ->
+            prefs.getString(KEY_EXTRA_LINK, "")?.takeIf { it.isNotBlank() }
+                ?.let { applyExtraLink(e, it) }
+        }
+    }
     DisposableEffect(Unit) { onDispose { engine.close() } }
 
     var query by rememberSaveable { mutableStateOf("ubuntu") }
@@ -229,8 +248,14 @@ fun TorrentXApp() {
     var failedDefs by remember { mutableIntStateOf(0) }
     var searchJob by remember { mutableStateOf<Job?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
-    var extraLink by rememberSaveable { mutableStateOf("") }
-    var syncMsg by remember { mutableStateOf("") }
+    var extraLink by rememberSaveable {
+        mutableStateOf(prefs.getString(KEY_EXTRA_LINK, "") ?: "")
+    }
+    var syncMsg by remember {
+        mutableStateOf(
+            if (!prefs.getString(KEY_EXTRA_LINK, "").isNullOrBlank()) "Extra link restored" else ""
+        )
+    }
     var syncing by remember { mutableStateOf(false) }
 
     fun runSearch() {
@@ -294,19 +319,14 @@ fun TorrentXApp() {
     fun saveExtraLink() {
         val raw = extraLink.trim()
         if (raw.isEmpty()) {
+            prefs.edit().remove(KEY_EXTRA_LINK).apply()
             syncMsg = ""
             return
         }
-        val idx = raw.indexOf('=')
-        if (idx <= 0 || idx >= raw.length - 1) {
-            syncMsg = "Use defId=https://…"
-            return
-        }
-        try {
-            engine.addLink(raw.substring(0, idx).trim(), raw.substring(idx + 1).trim())
-            syncMsg = "Extra link added"
-        } catch (e: Exception) {
-            syncMsg = "Extra link failed: ${e.message ?: "error"}"
+        syncMsg = applyExtraLink(engine, raw) ?: run {
+            prefs.edit().putString(KEY_EXTRA_LINK, raw).apply()
+            extraLink = raw
+            "Extra link added"
         }
     }
 
