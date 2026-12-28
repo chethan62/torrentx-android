@@ -139,7 +139,7 @@ fun TorrentXApp() {
         store.glassChroma = c.chroma
     }
 
-    var query by remember { mutableStateOf("ubuntu") }
+    var query by remember { mutableStateOf(store.lastQuery) }
     var rows by remember { mutableStateOf(listOf<Row>()) }
     var status by remember { mutableStateOf("Ready — type a query and press Search") }
     var busy by remember { mutableStateOf(false) }
@@ -161,6 +161,7 @@ fun TorrentXApp() {
         status = "Searching…"
         history = (listOf(q) + history).distinct().take(10)
         store.history = history
+        store.lastQuery = q
         val cat = category
         val sort = sortMode
         searchJob = scope.launch {

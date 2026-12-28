@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +35,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.backdrops.LayerBackdrop
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.chethan.cardigann.Cardigann
 
 internal val CATEGORIES = listOf("All", "Movies", "TV", "Music", "Games", "Software", "Anime", "Books")
@@ -99,6 +105,8 @@ fun SettingsSheet(
     var timeout by remember { mutableStateOf(store.timeoutSecs.toString()) }
     var extraLink by remember { mutableStateOf(store.extraLink) }
     var msg by remember { mutableStateOf("") }
+    var syncing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     // Definitions catalogue + editor
     var reload by remember { mutableIntStateOf(0) }
@@ -125,6 +133,8 @@ fun SettingsSheet(
     Box(
         Modifier
             .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(14.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -138,6 +148,10 @@ fun SettingsSheet(
             Label("Settings", Ink, 22, FontWeight.Bold)
             Spacer(Modifier.height(2.dp))
             Label("TorrentX · Cardigann ${Cardigann.version()}", Sub, 12)
+            if (msg.isNotEmpty()) {
+                Spacer(Modifier.height(4.dp))
+                Label(msg, Accent, 12, FontWeight.Medium, maxLines = 2)
+            }
 
             // ── Engine ─────────────────────────────────────────────────────
             Section("Engine")
@@ -204,7 +218,7 @@ fun SettingsSheet(
             Spacer(Modifier.height(10.dp))
             FieldLabel("Refraction height")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (h in listOf(0f, 8f, 16f, 24f)) {
+                for (h in listOf(0f, 8f, 12f, 16f, 24f)) {
                     GlassChip(h.toInt().toString(), backdrop, glass, selected = glass.lensHeight == h) {
                         onGlassChange(glass.copy(lensHeight = h))
                     }
@@ -213,7 +227,7 @@ fun SettingsSheet(
             Spacer(Modifier.height(10.dp))
             FieldLabel("Refraction amount")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (a in listOf(0f, 16f, 32f, 48f)) {
+                for (a in listOf(0f, 16f, 26f, 32f, 48f)) {
                     GlassChip(a.toInt().toString(), backdrop, glass, selected = glass.lensAmount == a) {
                         onGlassChange(glass.copy(lensAmount = a))
                     }
@@ -232,12 +246,23 @@ fun SettingsSheet(
             // ── Definitions ────────────────────────────────────────────────
             Section("Cardigann definitions")
             Row(verticalAlignment = Alignment.CenterVertically) {
-                GlassChip("Sync definitions", backdrop, glass, accent = true) {
-                    msg = "Syncing…"
-                    val n = engine.sync(true)
-                    reload++
-                    customIds = store.customIds()
-                    msg = if (n >= 0) "Synced $n definitions" else "Sync failed"
+                GlassChip(if (syncing) "Syncing…" else "Sync definitions", backdrop, glass, accent = true) {
+                    if (!syncing) {
+                        syncing = true
+                        msg = "Syncing…"
+                        scope.launch {
+                            try {
+                                val n = withContext(Dispatchers.IO) { engine.sync(true) }
+                                reload++
+                                customIds = store.customIds()
+                                msg = if (n >= 0) "Synced $n definitions" else "Sync failed"
+                            } catch (e: Exception) {
+                                msg = "Sync failed: ${e.message ?: "error"}"
+                            } finally {
+                                syncing = false
+                            }
+                        }
+                    }
                 }
                 Spacer(Modifier.width(10.dp))
                 Label("Definitions: ${store.defsDir.absolutePath}", Sub, 10, maxLines = 2)
@@ -479,7 +504,7 @@ fun SettingsSheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 GlassChip("Close", backdrop, glass) { onClose() }
                 Spacer(Modifier.width(10.dp))
-                if (msg.isNotEmpty()) Label(msg, Accent, 12, maxLines = 2, modifier = Modifier.weight(1f))
+                Label("${defs.size} definitions · ${store.customIds().size} custom", Sub, 11)
             }
             Spacer(Modifier.height(8.dp))
         }

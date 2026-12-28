@@ -37,6 +37,10 @@ class EngineStore(context: Context) {
         get() = prefs.getString("sort", "Seeds") ?: "Seeds"
         set(v) = prefs.edit().putString("sort", v).apply()
 
+    var lastQuery: String
+        get() = prefs.getString("last_query", "ubuntu") ?: "ubuntu"
+        set(v) = prefs.edit().putString("last_query", v).apply()
+
     var history: List<String>
         get() = (prefs.getString("history", "") ?: "").split('\u001e').filter { it.isNotBlank() }
         set(v) = prefs.edit().putString("history", v.take(10).joinToString("\u001e")).apply()
