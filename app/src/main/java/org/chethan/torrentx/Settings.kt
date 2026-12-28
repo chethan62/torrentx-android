@@ -4,6 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,6 +33,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -54,6 +58,7 @@ private fun GlassField(
     hint: String,
     singleLine: Boolean = true,
     minHeight: Int = 0,
+    masked: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -68,6 +73,7 @@ private fun GlassField(
             singleLine = singleLine,
             maxLines = if (singleLine) 1 else 12,
             textStyle = TextStyle(color = Ink, fontSize = 13.sp, lineHeight = 18.sp),
+            visualTransformation = if (masked) PasswordVisualTransformation() else VisualTransformation.None,
             cursorBrush = SolidColor(Accent),
             modifier = Modifier
                 .fillMaxWidth()
@@ -89,6 +95,7 @@ private fun FieldLabel(text: String) {
     Spacer(Modifier.height(4.dp))
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsSheet(
     store: EngineStore,
@@ -200,7 +207,7 @@ fun SettingsSheet(
             GlassField(jackettUrl, { jackettUrl = it }, backdrop, glass, "http://192.168.1.10:9117")
             Spacer(Modifier.height(8.dp))
             FieldLabel("Jackett API key")
-            GlassField(jackettKey, { jackettKey = it }, backdrop, glass, "32-character API key")
+            GlassField(jackettKey, { jackettKey = it }, backdrop, glass, "32-character API key", masked = true)
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 GlassChip("Save Jackett", backdrop, glass, accent = true) {
@@ -224,20 +231,22 @@ fun SettingsSheet(
             // ── Search ─────────────────────────────────────────────────────
             Section("Search")
             FieldLabel("Category")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (c in listOf("All", "Movies", "TV", "Music")) {
-                    GlassChip(c, backdrop, glass, selected = store.category == c) { onCategory(c) }
-                }
-            }
-            Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (c in listOf("Games", "Software", "Anime", "Books")) {
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                for (c in CATEGORIES) {
                     GlassChip(c, backdrop, glass, selected = store.category == c) { onCategory(c) }
                 }
             }
             Spacer(Modifier.height(10.dp))
             FieldLabel("Sort results")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 for (s in SORTS) {
                     GlassChip(s, backdrop, glass, selected = store.sortMode == s) { onSort(s) }
                 }
@@ -245,7 +254,11 @@ fun SettingsSheet(
 
             // ── Appearance ─────────────────────────────────────────────────
             Section("Liquid glass")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 GlassChip("Glass on", backdrop, glass, selected = glass.enabled) {
                     onGlassChange(glass.copy(enabled = true))
                 }
@@ -255,7 +268,11 @@ fun SettingsSheet(
             }
             Spacer(Modifier.height(10.dp))
             FieldLabel("Backdrop blur")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 for (b in listOf(0f, 8f, 16f, 24f, 32f)) {
                     GlassChip(if (b == 0f) "Off" else b.toInt().toString(), backdrop, glass, selected = glass.blur == b) {
                         onGlassChange(glass.copy(blur = b))
@@ -264,7 +281,11 @@ fun SettingsSheet(
             }
             Spacer(Modifier.height(10.dp))
             FieldLabel("Refraction height")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 for (h in listOf(0f, 8f, 12f, 16f, 24f)) {
                     GlassChip(h.toInt().toString(), backdrop, glass, selected = glass.lensHeight == h) {
                         onGlassChange(glass.copy(lensHeight = h))
@@ -273,7 +294,11 @@ fun SettingsSheet(
             }
             Spacer(Modifier.height(10.dp))
             FieldLabel("Refraction amount")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 for (a in listOf(0f, 16f, 26f, 32f, 48f)) {
                     GlassChip(a.toInt().toString(), backdrop, glass, selected = glass.lensAmount == a) {
                         onGlassChange(glass.copy(lensAmount = a))
@@ -281,7 +306,11 @@ fun SettingsSheet(
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 GlassChip("Chromatic fringe", backdrop, glass, selected = glass.chroma) {
                     onGlassChange(glass.copy(chroma = true))
                 }
@@ -312,7 +341,7 @@ fun SettingsSheet(
                     }
                 }
                 Spacer(Modifier.width(10.dp))
-                Label("Definitions: ${store.defsDir.absolutePath}", Sub, 10, maxLines = 2)
+                Label("Stored in app files/cardigann/definitions", Sub, 10, maxLines = 1)
             }
             Spacer(Modifier.height(10.dp))
             FieldLabel("Find a definition")
@@ -564,7 +593,11 @@ fun SettingsSheet(
                 maxLines = 3,
             )
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 GlassChip("Export (copy JSON)", backdrop, glass, accent = true) {
                     clipboard.setText(AnnotatedString(store.exportJson()))
                     msg = "Settings JSON copied — schema ${store.schema}"

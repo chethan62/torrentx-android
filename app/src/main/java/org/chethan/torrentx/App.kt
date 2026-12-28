@@ -11,9 +11,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,7 +29,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -110,6 +110,7 @@ private fun sortRows(list: List<Row>, mode: String): List<Row> = when (mode) {
     else -> list
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TorrentXApp() {
     val context = LocalContext.current
@@ -209,7 +210,7 @@ fun TorrentXApp() {
                 try {
                     val jr = withContext(Dispatchers.IO) { fetchJackett(jUrl, jKey, q, cat) }
                     if (jr.isNotEmpty()) rows = sortRows((rows + jr).distinctBy { it.key }, sort)
-                    jackettNote = "Jackett ${jr.size}"
+                    jackettNote = "Jackett: ${jr.size}"
                 } catch (e: Exception) {
                     jackettNote = "Jackett: ${e.message ?: "error"}"
                 }
@@ -299,13 +300,12 @@ fun TorrentXApp() {
                 }
             }
 
-            // Categories
+            // Categories (wrap instead of clipping at the right edge)
             Spacer(Modifier.height(10.dp))
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+            FlowRow(
+                Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 for (c in CATEGORIES) {
                     GlassChip(c, backdrop, glass, selected = category == c) {
@@ -319,13 +319,12 @@ fun TorrentXApp() {
             // Recent searches
             if (history.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
+                FlowRow(
+                    Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    for (h in history.take(8)) {
+                    for (h in history.take(6)) {
                         GlassChip("↻ $h", backdrop, glass) { runSearch(h) }
                     }
                 }
