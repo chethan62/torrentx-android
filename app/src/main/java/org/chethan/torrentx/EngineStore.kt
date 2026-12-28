@@ -100,6 +100,11 @@ class EngineStore(context: Context) {
         get() = prefs.getString("jackett_key", "") ?: ""
         set(v) = prefs.edit().putString("jackett_key", v).apply()
 
+    /** Launcher entry: "glass" (default) or "mono". */
+    var launcherIcon: String
+        get() = prefs.getString("launcher_icon", "glass") ?: "glass"
+        set(v) = prefs.edit().putString("launcher_icon", v).apply()
+
     var themeLight: Boolean
         get() = prefs.getBoolean("theme_light", false)
         set(v) = prefs.edit().putBoolean("theme_light", v).apply()
@@ -267,6 +272,7 @@ class EngineStore(context: Context) {
         o.put("glass_lens_a", glassLensA.toDouble())
         o.put("glass_chroma", glassChroma)
         o.put("theme_light", themeLight)
+        o.put("launcher_icon", launcherIcon)
         o.put("history", JSONArray(history))
         o.put("disabled", JSONArray(disabled().toList()))
         o.put("favorites", JSONArray(favorites().toList()))
@@ -305,6 +311,7 @@ class EngineStore(context: Context) {
         if (o.has("glass_lens_a")) ed.putFloat("glass_lens_a", o.optDouble("glass_lens_a", 26.0).toFloat())
         if (o.has("glass_chroma")) ed.putBoolean("glass_chroma", o.optBoolean("glass_chroma", true))
         if (o.has("theme_light")) ed.putBoolean("theme_light", o.optBoolean("theme_light", false))
+        if (o.has("launcher_icon")) ed.putString("launcher_icon", o.optString("launcher_icon", "glass"))
         o.optJSONArray("history")?.let { a ->
             val l = ArrayList<String>()
             for (i in 0 until a.length()) l.add(a.optString(i))

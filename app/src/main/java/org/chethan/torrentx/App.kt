@@ -125,7 +125,10 @@ fun TorrentXApp() {
     val listState = rememberLazyListState()
 
     val store = remember { EngineStore(context) }
-    remember { AppTheme.light = store.themeLight }
+    remember {
+        AppTheme.light = store.themeLight
+        applyLauncherIcon(context, store.launcherIcon == "mono")
+    }
     val view = LocalView.current
     SideEffect {
         // Dark icons on the light theme's status/navigation bars.
@@ -458,6 +461,7 @@ fun TorrentXApp() {
                         favorites = store.favorites()
                         jackettNote = ""
                         AppTheme.light = store.themeLight
+                        applyLauncherIcon(context, store.launcherIcon == "mono")
                         glass = GlassCfg(
                             enabled = store.glassEnabled,
                             blur = store.glassBlur,

@@ -11,19 +11,27 @@
             android:name=".MainActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|screenSize|keyboardHidden">
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <!-- Exactly one alias is enabled at a time (Settings → Launcher icon). -->
+        <activity-alias
+            android:name=".GlassLauncher"
+            android:targetActivity=".MainActivity"
+            android:label="TorrentX Glass"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
-        <!-- Alternate launcher entry with the monochrome icon (for ROMs without themed icons). -->
+        </activity-alias>
         <activity-alias
             android:name=".MonoLauncher"
             android:targetActivity=".MainActivity"
             android:label="TorrentX Mono"
             android:icon="@mipmap/ic_launcher_mono"
             android:roundIcon="@mipmap/ic_launcher_mono"
+            android:enabled="false"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

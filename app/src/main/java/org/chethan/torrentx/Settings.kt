@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -120,6 +121,7 @@ fun SettingsSheet(
     var syncing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
 
     // Definitions catalogue + editor
     var reload by remember { mutableIntStateOf(0) }
@@ -254,6 +256,24 @@ fun SettingsSheet(
             }
 
             // ── Appearance ─────────────────────────────────────────────────
+            Section("Launcher icon")
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                GlassChip("Glass", backdrop, glass, selected = store.launcherIcon != "mono") {
+                    store.launcherIcon = "glass"
+                    applyLauncherIcon(context, mono = false)
+                    msg = "Launcher icon: Glass"
+                }
+                GlassChip("Mono", backdrop, glass, selected = store.launcherIcon == "mono") {
+                    store.launcherIcon = "mono"
+                    applyLauncherIcon(context, mono = true)
+                    msg = "Launcher icon: Mono — launcher updates in a moment"
+                }
+            }
+
             Section("Theme")
             FlowRow(
                 Modifier.fillMaxWidth(),
