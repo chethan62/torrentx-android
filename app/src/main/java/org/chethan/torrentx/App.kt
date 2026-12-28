@@ -1,5 +1,6 @@
 package org.chethan.torrentx
 
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.core.LinearEasing
@@ -32,6 +33,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +48,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -75,6 +79,7 @@ private fun AmbientBackground(modifier: Modifier) {
         label = "t",
     )
     Canvas(modifier) {
+        val g = if (AppTheme.light) 0.55f else 1f
         drawRect(Brush.verticalGradient(listOf(BgTop, BgBottom)))
         fun glow(center: Offset, r: Float, color: Color) {
             drawCircle(
@@ -88,17 +93,17 @@ private fun AmbientBackground(modifier: Modifier) {
         glow(
             Offset(w * (0.18f + 0.06f * sin(t).toFloat()), h * 0.12f),
             w * 0.78f,
-            Accent.copy(alpha = 0.55f),
+            Accent.copy(alpha = 0.55f * g),
         )
         glow(
             Offset(w * (0.95f + 0.05f * cos(t).toFloat()), h * (0.78f + 0.04f * sin(t).toFloat())),
             w * 0.72f,
-            Accent2.copy(alpha = 0.42f),
+            Accent2.copy(alpha = 0.42f * g),
         )
         glow(
             Offset(w * 0.55f, h * (0.42f + 0.05f * cos(t).toFloat())),
             w * 0.55f,
-            Teal.copy(alpha = 0.20f),
+            Teal.copy(alpha = 0.20f * g),
         )
     }
 }
@@ -120,6 +125,14 @@ fun TorrentXApp() {
     val listState = rememberLazyListState()
 
     val store = remember { EngineStore(context) }
+    remember { AppTheme.light = store.themeLight }
+    val view = LocalView.current
+    SideEffect {
+        // Dark icons on the light theme's status/navigation bars.
+        val w = (view.context as? Activity)?.window ?: return@SideEffect
+        WindowCompat.getInsetsController(w, view).isAppearanceLightStatusBars = AppTheme.light
+        WindowCompat.getInsetsController(w, view).isAppearanceLightNavigationBars = AppTheme.light
+    }
     var engineEpoch by remember { mutableIntStateOf(0) }
     val engine = remember(engineEpoch) { store.buildEngine() }
     DisposableEffect(engine) { onDispose { engine.close() } }
@@ -249,8 +262,13 @@ fun TorrentXApp() {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(BgBottom)) {
-        AmbientBackground(Modifier.fillMaxSize().layerBackdrop(backdrop))
+    Box(Modifier.fillMaxSize().background(PlainBg)) {
+        if (glass.enabled) {
+            AmbientBackground(Modifier.fillMaxSize().layerBackdrop(backdrop))
+        } else {
+            // Plain theme: flat background, no animated glows
+            Box(Modifier.fillMaxSize().layerBackdrop(backdrop).background(PlainBg))
+        }
 
         Column(
             Modifier
@@ -439,6 +457,7 @@ fun TorrentXApp() {
                         history = store.history
                         favorites = store.favorites()
                         jackettNote = ""
+                        AppTheme.light = store.themeLight
                         glass = GlassCfg(
                             enabled = store.glassEnabled,
                             blur = store.glassBlur,
@@ -456,6 +475,10 @@ fun TorrentXApp() {
                         sortMode = it
                         store.sortMode = it
                         rows = sortRows(rows, it)
+                    },
+                    onThemeChange = { on ->
+                        AppTheme.light = on
+                        store.themeLight = on
                     },
                     onClose = { showSettings = false },
                 )

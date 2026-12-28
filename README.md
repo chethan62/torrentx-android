@@ -9,7 +9,9 @@ Android-only TorrentX client built with Jetpack Compose and the [Backdrop](https
 - Search options: categories (All/Movies/TV/Music/Games/Software/Anime/Books), sort (Seeds/Size/Date/Relevance), recent-search chips
 - Settings → Engine: FlareSolverr URL, per-definition timeout (3–60 s), Apply restarts the client with the new options
 - Settings → Jackett (local server): URL + API key for a Jackett on the LAN; Torznab all-indexers results are parsed from XML and merged into every search (`tracker` = `Jackett · <indexer>`), filtered by the selected category via `cat=` ids (cleartext HTTP is enabled so plain `http://<lan-ip>:9117` works)
+- Settings → Theme: Dark / Light — the liquid-glass palette, ambient background glows and status-bar icons follow the theme; Plain (glass off) is a flat opaque variant of the same theme
 - Settings → Liquid glass: glass on/off, blur radius, refraction height, refraction amount, chromatic fringe — live and persisted
+- Adaptive launcher icon (vector gradient background + glass lens / play foreground)
 - Settings → Cardigann definitions: searchable definition list, per-definition enable/disable, settings overrides (text/password/checkbox/select + reset), per-definition extra links (multiple mirror URLs per def, add/remove via `cardigann_add_link`/`cardigann_remove_link`, applied live and persisted), custom YAML definitions (`id:` + `type: public`, stored in `files/custom-definitions/<id>.yml`), Sync definitions
 - Tap a result card to copy its magnet; ▶ hands the magnet to an installed torrent client / streaming player (VLC, LibreTorrent, …), ☆ favourites persist with a ★ Favs filter
 - Backup & migration: schema-versioned JSON export/import via the clipboard (unknown future fields ignored; engine state rebuilt after import)

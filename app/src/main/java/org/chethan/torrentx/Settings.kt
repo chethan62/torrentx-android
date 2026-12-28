@@ -107,6 +107,7 @@ fun SettingsSheet(
     onEngineRestart: () -> Unit,
     onCategory: (String) -> Unit,
     onSort: (String) -> Unit,
+    onThemeChange: (Boolean) -> Unit,
     onClose: () -> Unit,
 ) {
     // Engine options (take effect on Apply / engine restart)
@@ -253,6 +254,16 @@ fun SettingsSheet(
             }
 
             // ── Appearance ─────────────────────────────────────────────────
+            Section("Theme")
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                GlassChip("Dark", backdrop, glass, selected = !AppTheme.light) { onThemeChange(false) }
+                GlassChip("Light", backdrop, glass, selected = AppTheme.light) { onThemeChange(true) }
+            }
+
             Section("Liquid glass")
             FlowRow(
                 Modifier.fillMaxWidth(),
