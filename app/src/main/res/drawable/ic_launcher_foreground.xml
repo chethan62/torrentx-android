@@ -2,22 +2,45 @@
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- glass lens -->
-    <path android:pathData="M54,57m-24,0a24,24 0,1 1,48 0a24,24 0,1 1,-48 0">
+    <!-- refraction / signal arcs framing the lens -->
+    <path android:pathData="M29,82A35,35 0 0 1 29,26"
+        android:strokeColor="#88A9C2FF" android:strokeWidth="2.2" android:strokeLineCap="round"/>
+    <path android:pathData="M79,26A35,35 0 0 1 79,82"
+        android:strokeColor="#7740D6A8" android:strokeWidth="2.2" android:strokeLineCap="round"/>
+    <!-- glass lens body -->
+    <path android:pathData="M54,56m-22,0a22,22 0,1 1,44 0a22,22 0,1 1,-44 0">
         <aapt:attr name="android:fillColor">
             <gradient android:type="linear"
-                android:startX="34" android:startY="36"
+                android:startX="36" android:startY="38"
                 android:endX="74" android:endY="78">
-                <item android:offset="0" android:color="#66FFFFFF"/>
-                <item android:offset="1" android:color="#22A9C2FF"/>
+                <item android:offset="0" android:color="#70FFFFFF"/>
+                <item android:offset="0.55" android:color="#33335FA9"/>
+                <item android:offset="1" android:color="#269C7CFF"/>
             </gradient>
         </aapt:attr>
     </path>
-    <path android:pathData="M54,57m-24,0a24,24 0,1 1,48 0a24,24 0,1 1,-48 0"
-        android:strokeColor="#CCFFFFFF" android:strokeWidth="2.4"/>
-    <!-- play triangle -->
-    <path android:pathData="M47,45L47,69L68,57Z" android:fillColor="#FFF2F6FF"/>
-    <!-- glaze highlight -->
-    <path android:pathData="M38,50A19,19 0 0 1 52,37"
-        android:strokeColor="#E6FFFFFF" android:strokeWidth="2.6" android:strokeLineCap="round"/>
+    <!-- chromatic fringe ring (violet, slightly outside) + bright rim -->
+    <path android:pathData="M54,56m-23,0a23,23 0,1 1,46 0a23,23 0,1 1,-46 0"
+        android:strokeColor="#8C9C7CFF" android:strokeWidth="1.2"/>
+    <path android:pathData="M54,56m-22,0a22,22 0,1 1,44 0a22,22 0,1 1,-44 0"
+        android:strokeColor="#E6FFFFFF" android:strokeWidth="2.4"/>
+    <!-- bottom exit shadow inside the lens -->
+    <path android:pathData="M37,65A22,22 0 0 0 71,65"
+        android:strokeColor="#33101A38" android:strokeWidth="4" android:strokeLineCap="round"/>
+    <!-- play triangle with soft gradient -->
+    <path android:pathData="M47,43.5L47,68.5L68.5,56Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear"
+                android:startX="47" android:startY="43"
+                android:endX="68" android:endY="69">
+                <item android:offset="0" android:color="#FFFFFFFF"/>
+                <item android:offset="1" android:color="#FFD9E6FF"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- glaze highlight + spark -->
+    <path android:pathData="M38,49A18.5,18.5 0 0 1 51,36"
+        android:strokeColor="#F2FFFFFF" android:strokeWidth="2.8" android:strokeLineCap="round"/>
+    <path android:pathData="M44,41.6m-1.4,0a1.4,1.4 0,1 1,2.8 0a1.4,1.4 0,1 1,-2.8 0"
+        android:fillColor="#CCFFFFFF"/>
 </vector>
