@@ -16,6 +16,3 @@ fun applyLauncherIcon(context: Context, mono: Boolean) {
     pm.setComponentEnabledSetting(if (mono) monoAlias else glass, on, flags)
     pm.setComponentEnabledSetting(if (mono) glass else monoAlias, off, flags)
 }
-
-/** "glass" | "mono" for the current prefs value. */
-fun launcherIconMode(mono: Boolean): String = if (mono) "mono" else "glass"

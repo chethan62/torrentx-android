@@ -24,23 +24,29 @@ private val JACKETT_CATS = mapOf(
  * Query a local Jackett server's Torznab all-indexers endpoint and map the items
  * to app rows (`tracker` = "Jackett · <indexer>"). Throws on network/HTTP errors.
  */
-fun fetchJackett(baseUrl: String, key: String, query: String, cat: String): List<Row> {
+/**
+ * Search URL for a Jackett root (`http://pc:9117`) or a full Torznab endpoint
+ * (Prowlarr `/{id}/api?apikey=…`). Null when the config is unusable.
+ */
+internal fun buildJackettUrl(baseUrl: String, key: String, query: String, cat: String): String? {
     val base = baseUrl.trim().trimEnd('/')
-    if (base.isEmpty()) return emptyList()
+    if (base.isEmpty()) return null
     val isFullEndpoint = base.contains("/torznab", true) ||
         base.endsWith("/api", true) || base.contains("/api?", true)
-    if (!isFullEndpoint && key.isBlank()) return emptyList()
+    if (!isFullEndpoint && key.isBlank()) return null
     val q = URLEncoder.encode(query, "UTF-8")
     val catParam = JACKETT_CATS[cat]?.let { "&cat=$it" } ?: ""
-    // Future-proof: a Jackett root gets the built-in all-indexers path; a full
-    // Torznab URL (Prowlarr `/{id}/api`, direct torznab endpoint) is used as-is.
-    val url = if (isFullEndpoint) {
+    return if (isFullEndpoint) {
         val sep = if (base.contains('?')) "&" else "?"
         val keyPart = if (base.contains("apikey=", true)) "" else "apikey=${URLEncoder.encode(key.trim(), "UTF-8")}&"
         "$base$sep${keyPart}t=search&q=$q$catParam"
     } else {
         "$base/api/v2.0/indexers/all/results/torznab/api?apikey=${URLEncoder.encode(key.trim(), "UTF-8")}&t=search&q=$q$catParam"
     }
+}
+
+fun fetchJackett(baseUrl: String, key: String, query: String, cat: String): List<Row> {
+    val url = buildJackettUrl(baseUrl, key, query, cat) ?: return emptyList()
     val conn = (URL(url).openConnection() as HttpURLConnection).apply {
         connectTimeout = 5000
         readTimeout = 25000

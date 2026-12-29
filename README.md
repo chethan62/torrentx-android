@@ -39,6 +39,11 @@ cp target/aarch64-linux-android/release/libcardigann.so app/src/main/jniLibs/arm
 
 The Kotlin wrapper in `app/src/main/java/org/chethan/cardigann/` is copied from `cardigann-rs/android/` (same `org.chethan.cardigann` package).
 
+## Tests / CI
+
+- `./gradlew testDebugUnitTest` — JVM unit tests for date/size parsing, custom-YAML validation and Jackett/Torznab URL building (`app/src/test/.../ModelTest.kt`)
+- GitHub Actions `.github/workflows/android.yml` runs the unit tests and `assembleDebug` on every push/PR
+
 ## Layout
 
 - `app/src/main/java/org/chethan/torrentx/MainActivity.kt` — edge-to-edge ComponentActivity + Compose

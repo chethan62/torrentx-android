@@ -51,6 +51,7 @@ private val DATE_FORMATS = listOf(
     "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm", "yyyy-MM-dd",
     "EEE, dd MMM yyyy HH:mm:ss Z", "EEE, dd MMM yyyy HH:mm:ss z", "EEE, dd MMM yyyy HH:mm:ss",
     "EEE, dd MMM yyyy HH:mm", "dd MMM yyyy HH:mm:ss", "dd-MM-yyyy HH:mm:ss",
+    "EEE, dd MMM yyyy", "dd MMM yyyy", "MMM d, yyyy",
     "yyyy/MM/dd HH:mm:ss", "yyyy/MM/dd",
     "yyyy-MM-dd'T'HH:mm:ssXXX", "yyyy-MM-dd'T'HH:mm:ss.SSSXXX", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd'T'HH:mm",
 )
