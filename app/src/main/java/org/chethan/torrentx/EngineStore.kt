@@ -109,6 +109,11 @@ class EngineStore(context: Context) {
         get() = prefs.getBoolean("theme_light", false)
         set(v) = prefs.edit().putBoolean("theme_light", v).apply()
 
+    /** Material You palette seeded from the wallpaper (Android 12+); on by default. */
+    var dynamicColor: Boolean
+        get() = prefs.getBoolean("dynamic_color", true)
+        set(v) = prefs.edit().putBoolean("dynamic_color", v).apply()
+
     var category: String
         get() = prefs.getString("category", "All") ?: "All"
         set(v) = prefs.edit().putString("category", v).apply()
@@ -272,6 +277,7 @@ class EngineStore(context: Context) {
         o.put("glass_lens_a", glassLensA.toDouble())
         o.put("glass_chroma", glassChroma)
         o.put("theme_light", themeLight)
+        o.put("dynamic_color", dynamicColor)
         o.put("launcher_icon", launcherIcon)
         o.put("history", JSONArray(history))
         o.put("disabled", JSONArray(disabled().toList()))
@@ -311,6 +317,7 @@ class EngineStore(context: Context) {
         if (o.has("glass_lens_a")) ed.putFloat("glass_lens_a", o.optDouble("glass_lens_a", 26.0).toFloat())
         if (o.has("glass_chroma")) ed.putBoolean("glass_chroma", o.optBoolean("glass_chroma", true))
         if (o.has("theme_light")) ed.putBoolean("theme_light", o.optBoolean("theme_light", false))
+        if (o.has("dynamic_color")) ed.putBoolean("dynamic_color", o.optBoolean("dynamic_color", true))
         if (o.has("launcher_icon")) ed.putString("launcher_icon", o.optString("launcher_icon", "glass"))
         o.optJSONArray("history")?.let { a ->
             val l = ArrayList<String>()

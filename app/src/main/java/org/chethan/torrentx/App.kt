@@ -131,7 +131,7 @@ fun TorrentXApp() {
 
     val store = remember { EngineStore(context) }
     remember {
-        AppTheme.light = store.themeLight
+        AppTheme.update(context, store.themeLight, store.dynamicColor)
         applyLauncherIcon(context, store.launcherIcon == "mono")
     }
     val view = LocalView.current
@@ -497,7 +497,7 @@ fun TorrentXApp() {
                         history = store.history
                         favorites = store.favorites()
                         jackettNote = ""
-                        AppTheme.light = store.themeLight
+                        AppTheme.update(context, store.themeLight, store.dynamicColor)
                         applyLauncherIcon(context, store.launcherIcon == "mono")
                         glass = GlassCfg(
                             enabled = store.glassEnabled,
@@ -518,8 +518,12 @@ fun TorrentXApp() {
                         rows = sortRows(rows, it)
                     },
                     onThemeChange = { on ->
-                        AppTheme.light = on
                         store.themeLight = on
+                        AppTheme.update(context, on, store.dynamicColor)
+                    },
+                    onDynamicChange = { on ->
+                        store.dynamicColor = on
+                        AppTheme.update(context, AppTheme.light, on)
                     },
                     onClose = { showSettings = false },
                 )

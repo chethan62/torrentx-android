@@ -1,5 +1,6 @@
 package org.chethan.torrentx
 
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -112,12 +113,14 @@ fun SettingsSheet(
     onCategory: (String) -> Unit,
     onSort: (String) -> Unit,
     onThemeChange: (Boolean) -> Unit,
+    onDynamicChange: (Boolean) -> Unit,
     onClose: () -> Unit,
 ) {
     // Engine options (take effect on Apply / engine restart)
     var flare by remember { mutableStateOf(store.flaresolverr) }
     var timeout by remember { mutableStateOf(store.timeoutSecs.toString()) }
     var playerPkg by remember { mutableStateOf(store.playerPackage) }
+    var dynamicOn by remember { mutableStateOf(store.dynamicColor) }
     var jackettUrl by remember { mutableStateOf(store.jackettUrl) }
     var jackettKey by remember { mutableStateOf(store.jackettKey) }
     var msg by remember { mutableStateOf("") }
@@ -301,6 +304,16 @@ fun SettingsSheet(
             ) {
                 GlassChip("Dark", backdrop, glass, selected = !AppTheme.light) { onThemeChange(false) }
                 GlassChip("Light", backdrop, glass, selected = AppTheme.light) { onThemeChange(true) }
+                GlassChip("Wallpaper colours", backdrop, glass, selected = dynamicOn) {
+                    val next = !dynamicOn
+                    dynamicOn = next
+                    onDynamicChange(next)
+                    msg = when {
+                        !next -> "Wallpaper colours off — using the built-in palette"
+                        Build.VERSION.SDK_INT < 31 -> "Wallpaper colours need Android 12+ — built-in palette stays"
+                        else -> "Dynamic colour: seeded from the wallpaper"
+                    }
+                }
             }
 
             Section("Liquid glass")

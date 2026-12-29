@@ -55,21 +55,30 @@ import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.shapes.RoundedRectangle
 
-/** Theme state: the liquid-glass setting and the dark/light choice drive every colour. */
+/** Theme state: the liquid-glass setting, dark/light choice and wallpaper-derived palette drive every colour. */
 internal object AppTheme {
     var light by mutableStateOf(false)
+    var dynamic by mutableStateOf(false)
+    var palette by mutableStateOf<DynPalette?>(null)
+
+    /** Refresh the tonal palette for the chosen mode (reads wallpaper RRO colours). */
+    fun update(context: android.content.Context, light: Boolean, dynamic: Boolean) {
+        this.light = light
+        this.dynamic = dynamic
+        palette = if (dynamic) loadDynamicPalette(context, light) else null
+    }
 }
 
-internal val BgTop get() = if (AppTheme.light) Color(0xFFF6F8FF) else Color(0xFF0B1226)
-internal val BgBottom get() = if (AppTheme.light) Color(0xFFE8EDFA) else Color(0xFF070B16)
-internal val PlainBg get() = if (AppTheme.light) Color(0xFFF1F4FB) else Color(0xFF0B1020)
-internal val Accent get() = if (AppTheme.light) Color(0xFF2F6BFF) else Color(0xFF7AA2FF)
-internal val Accent2 get() = if (AppTheme.light) Color(0xFF7C5CFF) else Color(0xFF9C7CFF)
-internal val Teal get() = if (AppTheme.light) Color(0xFF0E9F6E) else Color(0xFF3FD6A8)
-internal val Ink get() = if (AppTheme.light) Color(0xFF121A2B) else Color(0xFFE9EEFA)
-internal val Sub get() = if (AppTheme.light) Color(0xFF4A5672) else Color(0xFFA8B5D1)
-internal val GlassTint get() = if (AppTheme.light) Color(0x33FFFFFF) else Color(0x33101830)
-internal val CardTint get() = if (AppTheme.light) Color(0x2EFFFFFF) else Color(0x2E101830)
+internal val BgTop get() = AppTheme.palette?.bgTop ?: if (AppTheme.light) Color(0xFFF6F8FF) else Color(0xFF0B1226)
+internal val BgBottom get() = AppTheme.palette?.bgBottom ?: if (AppTheme.light) Color(0xFFE8EDFA) else Color(0xFF070B16)
+internal val PlainBg get() = AppTheme.palette?.plainBg ?: if (AppTheme.light) Color(0xFFF1F4FB) else Color(0xFF0B1020)
+internal val Accent get() = AppTheme.palette?.accent ?: if (AppTheme.light) Color(0xFF2F6BFF) else Color(0xFF7AA2FF)
+internal val Accent2 get() = AppTheme.palette?.accent2 ?: if (AppTheme.light) Color(0xFF7C5CFF) else Color(0xFF9C7CFF)
+internal val Teal get() = AppTheme.palette?.teal ?: if (AppTheme.light) Color(0xFF0E9F6E) else Color(0xFF3FD6A8)
+internal val Ink get() = AppTheme.palette?.ink ?: if (AppTheme.light) Color(0xFF121A2B) else Color(0xFFE9EEFA)
+internal val Sub get() = AppTheme.palette?.sub ?: if (AppTheme.light) Color(0xFF4A5672) else Color(0xFFA8B5D1)
+internal val GlassTint get() = AppTheme.palette?.glassTint ?: if (AppTheme.light) Color(0x33FFFFFF) else Color(0x33101830)
+internal val CardTint get() = AppTheme.palette?.cardTint ?: if (AppTheme.light) Color(0x2EFFFFFF) else Color(0x2E101830)
 
 /** User-tunable liquid-glass parameters (Settings → Appearance). */
 data class GlassCfg(
