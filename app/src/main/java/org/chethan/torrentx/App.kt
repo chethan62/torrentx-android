@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -31,6 +33,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
@@ -53,6 +57,7 @@ import androidx.core.view.WindowCompat
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -162,7 +167,7 @@ fun TorrentXApp() {
 
     var query by remember { mutableStateOf(store.lastQuery) }
     var rows by remember { mutableStateOf(listOf<Row>()) }
-    var status by remember { mutableStateOf("Ready — type a query and press Search") }
+    var status by remember { mutableStateOf("") }
     var jackettNote by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var failedDefs by remember { mutableIntStateOf(0) }
@@ -267,6 +272,8 @@ fun TorrentXApp() {
         }
     }
 
+    BackHandler(enabled = showSettings) { showSettings = false }
+
     Box(Modifier.fillMaxSize().background(PlainBg)) {
         if (glass.enabled) {
             AmbientBackground(Modifier.fillMaxSize().layerBackdrop(backdrop))
@@ -280,6 +287,7 @@ fun TorrentXApp() {
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
+                .imePadding()
                 .padding(horizontal = 16.dp),
         ) {
             // Header
@@ -300,28 +308,42 @@ fun TorrentXApp() {
                     Modifier
                         .weight(1f)
                         .glass(backdrop, 22.dp, GlassTint, glass)
-                        .padding(horizontal = 16.dp, vertical = 13.dp),
+                        .padding(start = 16.dp, end = 4.dp, top = 5.dp, bottom = 5.dp),
                 ) {
-                    if (query.isEmpty()) Label("Search torrents…", Sub, 16)
-                    BasicTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        singleLine = true,
-                        textStyle = TextStyle(color = Ink, fontSize = 16.sp),
-                        cursorBrush = SolidColor(Accent),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    if (query.isEmpty()) {
+                        Label("Search torrents…", Sub, 16, modifier = Modifier.padding(vertical = 8.dp))
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BasicTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            singleLine = true,
+                            textStyle = TextStyle(color = Ink, fontSize = 16.sp),
+                            cursorBrush = SolidColor(Accent),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(onSearch = { runSearch() }),
+                            modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+                        )
+                        if (query.isNotEmpty()) {
+                            IconAction(IcClose, Sub, "Clear search", size = 18) { query = "" }
+                        }
+                    }
                 }
                 Spacer(Modifier.width(10.dp))
-                Box(
+                Row(
                     Modifier
                         .glass(backdrop, 22.dp, Accent.copy(alpha = 0.30f), glass)
                         .clickable(enabled = !busy) { if (!busy) runSearch() }
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                        .padding(horizontal = 16.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Label(if (busy) "…" else "Search", Ink, 15, FontWeight.SemiBold)
+                    IconImage(IcSearch, Ink, 20)
+                    Spacer(Modifier.width(6.dp))
+                    Label("Search", Ink, 16, FontWeight.SemiBold)
                 }
             }
+            if (busy) Spacer(Modifier.height(6.dp))
+            SearchProgress(busy = busy)
 
             // Categories (wrap instead of clipping at the right edge)
             Spacer(Modifier.height(10.dp))
@@ -336,7 +358,7 @@ fun TorrentXApp() {
                         store.category = c
                     }
                 }
-                GlassChip("★ Favs", backdrop, glass, selected = favOnly) { favOnly = !favOnly }
+                GlassChip("Favs", backdrop, glass, selected = favOnly, icon = IcStar) { favOnly = !favOnly }
             }
 
             // Recent searches
@@ -348,28 +370,39 @@ fun TorrentXApp() {
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     for (h in history.take(6)) {
-                        GlassChip("↻ $h", backdrop, glass) { runSearch(h) }
+                        GlassChip(h, backdrop, glass, icon = IcHistory) { runSearch(h) }
                     }
                 }
             }
 
             Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val shown = if (jackettNote.isEmpty()) status else "$status · $jackettNote"
-                Label(shown, Sub, 12, maxLines = 1, modifier = Modifier.weight(1f))
-                if (rows.isNotEmpty()) {
-                    val nextSort = SORTS[(SORTS.indexOf(sortMode) + 1) % SORTS.size]
-                    GlassChip("Sort: $sortMode", backdrop, glass) {
-                        sortMode = nextSort
-                        store.sortMode = nextSort
-                        rows = sortRows(rows, nextSort)
+            val shown = listOf(status, jackettNote).filter { it.isNotBlank() }.joinToString(" · ")
+            if (shown.isNotEmpty() || rows.isNotEmpty()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Label(shown, Sub, 12, maxLines = 1, modifier = Modifier.weight(1f))
+                    if (rows.isNotEmpty()) {
+                        val nextSort = SORTS[(SORTS.indexOf(sortMode) + 1) % SORTS.size]
+                        GlassChip("Sort: $sortMode", backdrop, glass) {
+                            sortMode = nextSort
+                            store.sortMode = nextSort
+                            rows = sortRows(rows, nextSort)
+                        }
                     }
                 }
+                Spacer(Modifier.height(8.dp))
             }
-            Spacer(Modifier.height(8.dp))
 
             val shownRows = if (favOnly) rows.filter { it.key in favorites } else rows
-            LazyColumn(
+            if (shownRows.isEmpty()) {
+                EmptyState(
+                    backdrop = backdrop,
+                    glass = glass,
+                    busy = busy,
+                    favOnly = favOnly,
+                    query = query,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
+            } else LazyColumn(
                 state = listState,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -399,35 +432,37 @@ fun TorrentXApp() {
                                 maxLines = 2,
                                 modifier = Modifier.weight(1f),
                             )
-                            Label(
-                                "▶",
-                                Accent,
-                                16,
-                                modifier = Modifier
-                                    .clickable { playMagnet(row.magnet) }
-                                    .padding(start = 8.dp),
-                            )
+                            IconAction(IcPlay, Accent, "Open in player", modifier = Modifier.padding(start = 2.dp)) {
+                                playMagnet(row.magnet)
+                            }
                             val isFav = row.key in favorites
-                            Label(
-                                if (isFav) "★" else "☆",
+                            IconAction(
+                                if (isFav) IcStar else IcStarOutline,
                                 if (isFav) Accent else Sub,
-                                18,
-                                modifier = Modifier
-                                    .clickable {
-                                        val next = !isFav
-                                        store.setFavorite(row.key, next)
-                                        favorites = store.favorites()
-                                    }
-                                    .padding(start = 10.dp),
-                            )
+                                if (isFav) "Remove favourite" else "Add favourite",
+                            ) {
+                                val next = !isFav
+                                store.setFavorite(row.key, next)
+                                favorites = store.favorites()
+                            }
                         }
                         Spacer(Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Label(row.tracker, Accent, 12, FontWeight.Medium, maxLines = 1, modifier = Modifier.weight(1f))
                             Label(row.size, Sub, 12, maxLines = 1)
                             if (row.date.isNotEmpty()) Label(" · ${row.date}", Sub, 12, maxLines = 1)
-                            if (row.seeds >= 0) Label("  ▲ ${row.seeds}", Teal, 12, FontWeight.Medium, maxLines = 1)
-                            if (row.leech >= 0) Label("  ▼ ${row.leech}", Sub, 12, maxLines = 1)
+                            if (row.seeds >= 0) {
+                                Spacer(Modifier.width(6.dp))
+                                IconImage(IcArrowUp, Teal, 11)
+                                Spacer(Modifier.width(2.dp))
+                                Label("${row.seeds}", Teal, 12, FontWeight.Medium, maxLines = 1)
+                            }
+                            if (row.leech >= 0) {
+                                Spacer(Modifier.width(6.dp))
+                                IconImage(IcArrowDown, Sub, 11)
+                                Spacer(Modifier.width(2.dp))
+                                Label("${row.leech}", Sub, 12, maxLines = 1)
+                            }
                         }
                     }
                 }

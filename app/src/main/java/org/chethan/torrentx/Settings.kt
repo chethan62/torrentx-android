@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -157,6 +158,7 @@ fun SettingsSheet(
             .fillMaxSize()
             .statusBarsPadding()
             .navigationBarsPadding()
+            .imePadding()
             .padding(14.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -167,9 +169,14 @@ fun SettingsSheet(
                 .verticalScroll(rememberScrollState())
                 .padding(18.dp),
         ) {
-            Label("Settings", Ink, 22, FontWeight.Bold)
-            Spacer(Modifier.height(2.dp))
-            Label("TorrentX · Cardigann ${Cardigann.version()}", Sub, 12)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Label("Settings", Ink, 22, FontWeight.Bold)
+                    Spacer(Modifier.height(2.dp))
+                    Label("TorrentX · Cardigann ${Cardigann.version()}", Sub, 12)
+                }
+                GlassChip("Done", backdrop, glass, accent = true) { onClose() }
+            }
             if (msg.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
                 Label(msg, Accent, 12, FontWeight.Medium, maxLines = 2)
@@ -670,7 +677,7 @@ fun SettingsSheet(
                 Spacer(Modifier.width(10.dp))
                 Label("${defs.size} definitions · ${store.customIds().size} custom", Sub, 11)
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(14.dp))
         }
     }
 }
