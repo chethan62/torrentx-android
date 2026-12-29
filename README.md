@@ -26,7 +26,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n org.chethan.torrentx.glass/org.chethan.torrentx.MainActivity
 ```
 
-Prereqs: Android SDK platform 37.2 (`compileSdk { release(37) { minorApiLevel = 2 } }`), JDK 17+, AGP 9.5 with built-in Kotlin.
+Prereqs: Android SDK platform 37.2 (`compileSdk { release(37) { minorApiLevel = 2 } }`), targetSdk 37, JDK 17+, AGP 9.5 with built-in Kotlin.
 
 ## Engine (`libcardigann.so`)
 
