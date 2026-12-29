@@ -1,6 +1,10 @@
 package org.chethan.torrentx
 
 import android.app.Activity
+import android.app.WallpaperManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.core.LinearEasing
@@ -36,6 +40,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -51,6 +56,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -63,6 +69,7 @@ import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -133,6 +140,32 @@ fun TorrentXApp() {
     remember {
         AppTheme.update(context, store.themeLight, store.dynamicColor)
         applyLauncherIcon(context, store.launcherIcon == "mono")
+    }
+    // Live wallpaper refresh: re-read the dynamic palette on configuration changes
+    // (RRO colour overlays bump assetsPaths) and when the wallpaper colours change.
+    val configuration = LocalConfiguration.current
+    LaunchedEffect(configuration) {
+        if (store.dynamicColor) AppTheme.update(context, store.themeLight, true)
+    }
+    DisposableEffect(context) {
+        if (Build.VERSION.SDK_INT < 27) return@DisposableEffect onDispose {}
+        val wm = WallpaperManager.getInstance(context)
+        val handler = Handler(Looper.getMainLooper())
+        val listener = WallpaperManager.OnColorsChangedListener { _, _ ->
+            if (store.dynamicColor) {
+                AppTheme.update(context, store.themeLight, true)
+                // the system colour overlay may land just after this callback
+                handler.postDelayed(
+                    { if (store.dynamicColor) AppTheme.update(context, store.themeLight, true) },
+                    700L,
+                )
+            }
+        }
+        wm.addOnColorsChangedListener(listener, handler)
+        onDispose {
+            wm.removeOnColorsChangedListener(listener)
+            handler.removeCallbacksAndMessages(null)
+        }
     }
     val view = LocalView.current
     SideEffect {

@@ -14,7 +14,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|screenSize|keyboardHidden" />
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode|assetsPaths" />
         <!-- Exactly one alias is enabled at a time (Settings → Launcher icon). -->
         <activity-alias
             android:name=".GlassLauncher"
