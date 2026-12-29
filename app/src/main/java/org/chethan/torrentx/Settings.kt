@@ -1,5 +1,7 @@
 package org.chethan.torrentx
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -122,6 +124,11 @@ fun SettingsSheet(
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
+    val localNetPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) msg = "Local network access granted — Jackett results will merge into search"
+    }
 
     // Definitions catalogue + editor
     var reload by remember { mutableIntStateOf(0) }
@@ -216,7 +223,12 @@ fun SettingsSheet(
                 GlassChip("Save Jackett", backdrop, glass, accent = true) {
                     store.jackettUrl = jackettUrl.trim()
                     store.jackettKey = jackettKey.trim()
-                    msg = if (store.jackettUrl.isNotBlank() && store.jackettKey.isNotBlank()) {
+                    val saved = store.jackettUrl.isNotBlank() && store.jackettKey.isNotBlank()
+                    if (saved && !hasLocalNetworkAccess(context)) {
+                        // ponytail: ask once per Save tap; on API 37+ LAN sockets time out without it
+                        localNetPermission.launch(LOCAL_NETWORK_PERMISSION)
+                    }
+                    msg = if (saved) {
                         "Jackett saved — results are merged into search"
                     } else {
                         "Jackett cleared"

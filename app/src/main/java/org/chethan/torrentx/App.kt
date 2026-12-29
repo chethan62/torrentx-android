@@ -221,7 +221,9 @@ fun TorrentXApp() {
         jackettJob?.cancel()
         val jUrl = store.jackettUrl
         val jKey = store.jackettKey
-        if (jUrl.isNotBlank() && jKey.isNotBlank()) {
+        if (jUrl.isNotBlank() && jKey.isNotBlank() && !hasLocalNetworkAccess(context)) {
+            jackettNote = "Jackett: grant Local network permission (Settings → Save Jackett)"
+        } else if (jUrl.isNotBlank() && jKey.isNotBlank()) {
             jackettJob = scope.launch {
                 try {
                     val jr = withContext(Dispatchers.IO) { fetchJackett(jUrl, jKey, q, cat) }

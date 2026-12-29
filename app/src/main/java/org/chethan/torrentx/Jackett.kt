@@ -1,5 +1,8 @@
 package org.chethan.torrentx
 
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import android.util.Xml
 import org.xmlpull.v1.XmlPullParser
 import java.io.StringReader
@@ -8,6 +11,13 @@ import java.net.URL
 import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Locale
+
+/** Android 17 (API 37) runtime permission needed to talk to LAN hosts such as a local Jackett. */
+internal const val LOCAL_NETWORK_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
+
+internal fun hasLocalNetworkAccess(context: Context): Boolean =
+    Build.VERSION.SDK_INT < 37 ||
+        context.checkSelfPermission(LOCAL_NETWORK_PERMISSION) == PackageManager.PERMISSION_GRANTED
 
 /** Torznab category ids for the app's category names (Jackett `cat=` filter). */
 private val JACKETT_CATS = mapOf(
