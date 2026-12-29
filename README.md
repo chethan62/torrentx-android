@@ -35,6 +35,8 @@ Prereqs: Android SDK platform 37.2 (`compileSdk { release(37) { minorApiLevel = 
 ```bash
 cargo ndk -t arm64-v8a build --release --features jni   # in cardigann-rs
 cp target/aarch64-linux-android/release/libcardigann.so app/src/main/jniLibs/arm64-v8a/
+cargo ndk -t x86_64 build --release --features jni      # emulator / x86_64 devices
+cp target/x86_64-linux-android/release/libcardigann.so app/src/main/jniLibs/x86_64/
 ```
 
 The Kotlin wrapper in `app/src/main/java/org/chethan/cardigann/` is copied from `cardigann-rs/android/` (same `org.chethan.cardigann` package).
@@ -43,6 +45,21 @@ The Kotlin wrapper in `app/src/main/java/org/chethan/cardigann/` is copied from 
 
 - `./gradlew testDebugUnitTest` — JVM unit tests for date/size parsing, custom-YAML validation and Jackett/Torznab URL building (`app/src/test/.../ModelTest.kt`)
 - GitHub Actions `.github/workflows/android.yml` runs the unit tests and `assembleDebug` on every push/PR
+
+## Emulator test environment (x86_64, API 37)
+
+AVD `tx37` uses the Android 17 default x86_64 image (`system-images;android-37.0;default;x86_64`, device `pixel_7`):
+
+```bash
+sdkmanager "emulator" "system-images;android-37.0;default;x86_64"
+echo no | avdmanager create avd -n tx37 -k "system-images;android-37.0;default;x86_64" -d pixel_7
+DISPLAY=:1 emulator -avd tx37 -gpu host -no-audio -no-boot-anim -no-snapshot -memory 4096 -cores 4 &
+adb -s emulator-5554 wait-for-device
+adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk
+adb -s emulator-5554 shell am start -n org.chethan.torrentx.glass/org.chethan.torrentx.GlassLauncher
+```
+
+Notes: use `-gpu host` with a host display — `swiftshader_indirect` is too slow for the liquid-glass shaders and triggers system_server watchdogs; the host PC's Jackett is reachable from the emulator at `http://10.0.2.2:9117` (Android 17 asks for Local network permission on first Save Jackett); `tx37` is KVM x86_64, so it exercises the `jniLibs/x86_64` engine build.
 
 ## Layout
 
